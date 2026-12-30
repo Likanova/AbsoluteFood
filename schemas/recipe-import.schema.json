@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://absolutefood.local/schemas/recipe-import.schema.json",
+  "title": "Absolute Food Recipe Import",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "name", "ingredients", "instructions", "warnings"],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": ["string", "null"] },
+    "source": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "url": { "type": ["string", "null"], "format": "uri" },
+        "title": { "type": ["string", "null"] },
+        "author": { "type": ["string", "null"] },
+        "original_text": { "type": ["string", "null"] },
+        "language": { "type": ["string", "null"] }
+      }
+    },
+    "servings": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+    "prep_time_minutes": { "type": ["number", "null"], "minimum": 0 },
+    "cook_time_minutes": { "type": ["number", "null"], "minimum": 0 },
+    "ingredients": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ingredientLine" }
+    },
+    "instructions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/instruction" }
+    },
+    "nutrition": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "calories_total": { "type": ["number", "null"], "minimum": 0 },
+        "calories_per_serving": { "type": ["number", "null"], "minimum": 0 },
+        "source_text": { "type": ["string", "null"] }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/warning" }
+    }
+  },
+  "$defs": {
+    "ingredientLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "synonyms", "quantity", "unit", "original_measure_text", "is_optional", "group_name", "preparation_note"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "synonyms": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "quantity": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "unit": { "type": "string", "enum": ["g", "kg", "ml", "l", "tsp", "tbsp", "piece", "pinch", "to_taste", "other"] },
+        "original_measure_text": { "type": ["string", "null"] },
+        "is_optional": { "type": "boolean" },
+        "group_name": { "type": ["string", "null"] },
+        "preparation_note": { "type": ["string", "null"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "unit": { "const": "to_taste" } }, "required": ["unit"] },
+          "then": { "properties": { "quantity": { "type": "null" } } }
+        }
+      ]
+    },
+    "instruction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["step", "text", "time_minutes", "temperature_value", "temperature_unit", "group_name"],
+      "properties": {
+        "step": { "type": "integer", "minimum": 1 },
+        "text": { "type": "string", "minLength": 1 },
+        "time_minutes": { "type": ["number", "null"], "minimum": 0 },
+        "temperature_value": { "type": ["number", "null"] },
+        "temperature_unit": { "type": ["string", "null"], "enum": ["C", "F", null] },
+        "group_name": { "type": ["string", "null"] }
+      }
+    },
+    "warning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "field", "severity"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": ["MISSING_QUANTITY", "RANGE_QUANTITY", "AMBIGUOUS_ALTERNATIVE", "UNKNOWN_UNIT", "UNCLEAR_SOURCE_TEXT", "MISSING_SERVINGS", "UNVERIFIED_INGREDIENT_MATCH", "MISSING_INSTRUCTION_DETAIL", "OTHER"]
+        },
+        "message": { "type": "string", "minLength": 1 },
+        "field": { "type": ["string", "null"] },
+        "severity": { "type": "string", "enum": ["info", "review", "blocking"] }
+      }
+    }
+  }
+}
